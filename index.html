@@ -358,13 +358,12 @@ function render(){
   else if(tab==="workout")renderWorkout();
   else if(tab==="skills")renderSkills();
   else if(tab==="mobility")renderMobility();
-  else if(tab==="runs"){runsView="list";app.innerHTML=runsHTML();}
   else if(tab==="history")app.innerHTML=historyHTML();
   else if(tab==="editor")app.innerHTML=editorHTML();
 }
 function renderNav(){
   document.getElementById("nav").innerHTML=
-    [["home","⚡","HOME"],["workout","📋","HISTORIE"],["skills","🤸","SKILLS"],["mobility","🧘","MOBILITY"],["runs","🏃","LAUFEN"],["history","📊","STATS"],["editor","✏️","PLÄNE"]]
+    [["home","⚡","HOME"],["workout","📋","HISTORIE"],["skills","🤸","SKILLS"],["mobility","🧘","MOBILITY"],["history","📊","STATS"],["editor","✏️","PLÄNE"]]
     .map(([id,ic,lb])=>`<div class="nav-item" onclick="go('${id}')">
       <div style="font-size:18px">${ic}</div>
       <div style="font-family:'Barlow Condensed',sans-serif;font-size:9px;letter-spacing:1.5px;color:${tab===id?"#22c55e":"#444"};margin-top:2px">${lb}</div>
@@ -422,7 +421,7 @@ function homeHTML(){
     const isToday=d.toDateString()===today.toDateString();
     const hasWorkout=wLogWeek.some(w=>w.date===dateStr&&w.plan!=="ROWING");
     const hasRowing=wLogWeek.some(w=>w.date===dateStr&&(w.plan==="ROWING"||w.plan==="RUDERN"));
-    const hasRun=rLogWeek.some(r=>r.date===dateStr);
+    const hasRun=false;
     const hasMob=mLogWeek.some(m=>m.date===dateStr);
     const active=hasWorkout||hasRowing||hasRun||hasMob;
     const workoutEntry=wLogWeek.find(w=>w.date===dateStr&&w.plan!=="ROWING");
@@ -488,10 +487,6 @@ function homeHTML(){
           <span class="bc" style="font-size:8px;color:#4a4d5e;letter-spacing:.5px">RUDERN</span>
         </div>
         <div style="display:flex;align-items:center;gap:4px">
-          <div style="width:7px;height:7px;border-radius:50%;background:#3b82f6"></div>
-          <span class="bc" style="font-size:8px;color:#4a4d5e;letter-spacing:.5px">LAUF</span>
-        </div>
-        <div style="display:flex;align-items:center;gap:4px">
           <div style="width:7px;height:7px;border-radius:50%;background:#a78bfa"></div>
           <span class="bc" style="font-size:8px;color:#4a4d5e;letter-spacing:.5px">MOBILITY</span>
         </div>
@@ -499,14 +494,10 @@ function homeHTML(){
     </div>
 
     <!-- Week stats row -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+    <div style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:6px">
       <div style="background:#1e2029;border:1px solid #2c2f3d;border-radius:10px;padding:12px 10px;text-align:center">
         <div class="bc" style="font-weight:900;font-size:24px;color:#ff5c1a">${weekWorkouts}</div>
         <div class="bc" style="font-size:8px;letter-spacing:1.5px;color:#4a4d5e;margin-top:2px">WORKOUTS</div>
-      </div>
-      <div style="background:#1e2029;border:1px solid #2c2f3d;border-radius:10px;padding:12px 10px;text-align:center">
-        <div class="bc" style="font-weight:900;font-size:24px;color:#22c55e">${weekKm>0?weekKm.toFixed(1)+"km":"—"}</div>
-        <div class="bc" style="font-size:8px;letter-spacing:1.5px;color:#4a4d5e;margin-top:2px">GELAUFEN</div>
       </div>
     </div>
 
@@ -514,7 +505,6 @@ function homeHTML(){
     <div style="background:#16181f;border:1px solid #252836;border-radius:9px;padding:8px 14px;margin-bottom:20px;display:flex;justify-content:space-around;align-items:center">
       ${[
         [totalWorkouts,"GESAMT WORKOUTS","#6a6d80"],
-        [totalKm.toFixed(0)+"km","GESAMT KM","#6a6d80"],
         [unlockedLvls+"/"+totalLvls,"SKILL LEVEL","#a78bfa"],
       ].map(([v,l,c])=>`
         <div style="text-align:center">
@@ -2335,7 +2325,7 @@ function historyHTML(){
       </div>`;
     })()}
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 22px">
-      ${[[wLog.length,"WORKOUTS GESAMT"],[wLog.reduce((a,w)=>a+(w.totalSets||0),0),"SÄTZE GESAMT"],[rLog.length,"LÄUFE"],[km.toFixed(0)+" km","KM GESAMT"]].map(([v,l])=>`
+      ${[[wLog.length,"WORKOUTS GESAMT"],[wLog.reduce((a,w)=>a+(w.totalSets||0),0),"SÄTZE GESAMT"]].map(([v,l])=>`
         <div style="background:#1e2029;border:1px solid #2c2f3d;border-radius:10px;padding:14px;text-align:center">
           <div class="bc" style="font-weight:900;font-size:26px;color:#22c55e">${v}</div>
           <div class="bc" style="font-size:8px;letter-spacing:1.5px;color:#4a4d5e;margin-top:2px">${l}</div>
@@ -2566,7 +2556,6 @@ function weeklyVolume(){
 function trainingCalendar(){
   const actDates={};
   wLog.forEach(w=>{actDates[w.date]=(actDates[w.date]||0)+(w.totalSets||0);});
-  rLog.forEach(r=>{if(r.date)actDates[r.date]=(actDates[r.date]||0)+5;});
   return actDates;
 }
 
@@ -2819,11 +2808,6 @@ function calendarHTML(){
     else dateTypes[w.date].workout=true;
     dateTypes[w.date].plans.push(w.plan);
   });
-  rLog.forEach(r=>{
-    if(!r.date)return;
-    if(!dateTypes[r.date])dateTypes[r.date]={workout:false,rowing:false,run:false,plans:[]};
-    dateTypes[r.date].run=true;
-  });
 
   const today=new Date();
   const dow=today.getDay()===0?6:today.getDay()-1;
@@ -2868,7 +2852,7 @@ function calendarHTML(){
     </div>
     <!-- Legend -->
     <div style="display:flex;gap:14px;margin-bottom:12px;flex-wrap:wrap">
-      ${[["#22c55e","Workout"],["#ff5c1a","Rudern"],["#3b82f6","Laufen"]].map(([c,name])=>`
+      ${[["#22c55e","Workout"],["#ff5c1a","Rudern"]].map(([c,name])=>`
         <div style="display:flex;align-items:center;gap:6px">
           <div style="width:14px;height:14px;border-radius:3px;background:${c}33;border:1px solid ${c}66"></div>
           <span class="bc" style="font-size:10px;color:#4a4d5e;letter-spacing:.5px">${name}</span>
